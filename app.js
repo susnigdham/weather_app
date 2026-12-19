@@ -166,3 +166,48 @@ window.addEventListener('online',()=>{connection();loadWeather(state.place,{reme
 preferences();connection();renderPlaces();loadWeather(state.place,{remember:false});
 setInterval(()=>{if(navigator.onLine&&!document.hidden&&!$('refresh').disabled)loadWeather(state.place,{remember:false})},15*60*1000);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// Cursor-weighted 3D tilt. Delegate events so dynamically rendered metrics work too.
+function cardTilt(clientX,clientY,rect,maxAngle){
+  if(!rect.width||!rect.height)return {x:0,y:0};
+  const clamp=n=>Math.max(-1,Math.min(1,n));
+  const horizontal=clamp((clientX-rect.left)/rect.width*2-1);
+  const vertical=clamp((clientY-rect.top)/rect.height*2-1);
+  return {x:-vertical*maxAngle,y:horizontal*maxAngle};
+}
+function setupCardTilt(){
+  if(!window.matchMedia)return;
+  const preference=window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  let active=null, bounds=null;
+  function reset(){
+    if(!active)return;
+    active.classList.remove('is-tilting');
+    active.style.removeProperty('--tilt-x');
+    active.style.removeProperty('--tilt-y');
+    active=null;bounds=null;
+  }
+  document.addEventListener('pointermove',event=>{
+    if(!preference.matches||event.pointerType!=='mouse'){reset();return}
+    const card=event.target.closest?.('.panel, .metric');
+    if(!card){reset();return}
+    if(card!==active){
+      reset();
+      active=card;
+      // Capture the original rectangle before applying the transform to avoid wobble.
+      bounds=card.getBoundingClientRect();
+      card.classList.add('is-tilting');
+    }
+    const tilt=cardTilt(event.clientX,event.clientY,bounds,card.classList.contains('metric')?10:7);
+    card.style.setProperty('--tilt-x',tilt.x.toFixed(2)+'deg');
+    card.style.setProperty('--tilt-y',tilt.y.toFixed(2)+'deg');
+  },{passive:true});
+  document.addEventListener('pointerout',event=>{
+    if(active&&(!event.relatedTarget||!active.contains(event.relatedTarget)))reset();
+  },{passive:true});
+  document.addEventListener('pointercancel',reset);
+  window.addEventListener('resize',reset,{passive:true});
+  window.addEventListener('scroll',reset,{passive:true,capture:true});
+  window.addEventListener('blur',reset);
+  preference.addEventListener?.('change',reset);
+}
+setupCardTilt();
