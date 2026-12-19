@@ -18,3 +18,28 @@
     transition: transform 140ms ease-out, box-shadow 240ms ease, border-color 240ms ease;
   }
 }
+
+
+/* Theme ripple: the old page stays still while the new page expands from the button. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-ripple::view-transition-group(root) {
+    animation: none;
+  }
+  html.theme-ripple::view-transition-image-pair(root) {
+    isolation: isolate;
+  }
+  html.theme-ripple::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+    z-index: 1;
+  }
+  html.theme-ripple::view-transition-new(root) {
+    animation: theme-ripple-expand 760ms cubic-bezier(.2,.7,.2,1) both;
+    mix-blend-mode: normal;
+    z-index: 2;
+  }
+  @keyframes theme-ripple-expand {
+    from { clip-path: circle(0px at var(--theme-ripple-x) var(--theme-ripple-y)); }
+    to { clip-path: circle(var(--theme-ripple-radius) at var(--theme-ripple-x) var(--theme-ripple-y)); }
+  }
+}

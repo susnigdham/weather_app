@@ -158,7 +158,48 @@ $('clear-recent').onclick=()=>{state.recent=[];write('recent',[]);renderPlaces()
 $('refresh').onclick=()=>loadWeather(state.place,{remember:false});
 $('locate').onclick=()=>{if(!navigator.geolocation){status('Geolocation is unavailable. Search for your city instead.',true);return}$('locate').disabled=true;status('Getting your location…');navigator.geolocation.getCurrentPosition(pos=>{$('locate').disabled=false;const {latitude,longitude}=pos.coords;loadWeather({id:'gps',name:'My location',country:latitude.toFixed(2)+'°, '+longitude.toFixed(2)+'°',latitude,longitude})},()=>{$('locate').disabled=false;status('Location access unavailable. Search for your city or enable location permission.',true)},{timeout:10000,maximumAge:300000})};
 function preferences(){document.documentElement.dataset.theme=state.theme;$('theme').textContent=state.theme==='dark'?'☼':'☾';$('theme').setAttribute('aria-label','Switch to '+(state.theme==='dark'?'light':'dark')+' theme');$('celsius').setAttribute('aria-pressed',state.unit==='C');$('fahrenheit').setAttribute('aria-pressed',state.unit==='F')}
-$('theme').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';write('theme',state.theme);preferences()};
+// Reveal the incoming theme from the center of the theme toggle.
+function themeRippleGeometry(rect,width,height){
+  const x=Math.max(0,Math.min(width,rect.left+rect.width/2));
+  const y=Math.max(0,Math.min(height,rect.top+rect.height/2));
+  return {x,y,radius:Math.ceil(Math.hypot(Math.max(x,width-x),Math.max(y,height-y)))+2};
+}
+let themeTransitioning=false;
+function applyTheme(theme){
+  state.theme=theme;
+  write('theme',theme);
+  preferences();
+}
+function toggleTheme(){
+  if(themeTransitioning)return;
+  const next=state.theme==='dark'?'light':'dark';
+  if(!document.startViewTransition||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    applyTheme(next);
+    return;
+  }
+  const root=document.documentElement;
+  const {x,y,radius}=themeRippleGeometry($('theme').getBoundingClientRect(),window.innerWidth,window.innerHeight);
+  root.style.setProperty('--theme-ripple-x',x+'px');
+  root.style.setProperty('--theme-ripple-y',y+'px');
+  root.style.setProperty('--theme-ripple-radius',radius+'px');
+  root.classList.add('theme-ripple');
+  themeTransitioning=true;
+  const cleanup=()=>{
+    root.classList.remove('theme-ripple');
+    for(const name of ['--theme-ripple-x','--theme-ripple-y','--theme-ripple-radius'])root.style.removeProperty(name);
+    themeTransitioning=false;
+  };
+  try{
+    const transition=document.startViewTransition(()=>applyTheme(next));
+    // The update still runs if the browser skips the visual transition.
+    transition.ready.catch(()=>{});
+    transition.finished.then(cleanup,()=>{applyTheme(next);cleanup()});
+  }catch{
+    applyTheme(next);
+    cleanup();
+  }
+}
+$('theme').onclick=toggleTheme;
 for(const [id,unit] of [['celsius','C'],['fahrenheit','F']])$(id).onclick=()=>{state.unit=unit;write('unit',unit);preferences();render()};
 for(const [id,mode] of [['chart-temp','temp'],['chart-rain','rain']])$(id).onclick=()=>{state.mode=mode;$('chart-temp').setAttribute('aria-pressed',mode==='temp');$('chart-rain').setAttribute('aria-pressed',mode==='rain');if(state.data)renderHourly()};
 function connection(){put('connection',navigator.onLine?'Online':'Offline');document.body.classList.toggle('offline',!navigator.onLine)}
