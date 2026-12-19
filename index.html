@@ -1,96 +1,77 @@
-<!DOCTYPE html>
-<html>
-
+<!doctype html>
+<html lang="en" data-theme="dark">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather App</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <meta name="description" content="A clear view of the weather, wherever you are.">
+  <title>Atmos — Weather dashboard</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.png">
+  <script src="./app.js" defer></script>
 </head>
-
 <body>
-
-    <div class="card">
-        <div class="search">
-            <input type="text" placeholder="enter city name" spellcheck="false">
-            <button><img src="images/search.png"></button>
-        </div>
-        <div class="error">
-            <p>Invalid city name</p>
-        </div>
-        <div class="weather">
-            <img src="images/rain.png" class="weather-icon">
-            <h1 class="temp">22°C</h1>
-            <h2 class="city">New York</h2>
-            <div class="details">
-                <div class="col">
-                    <img src="images/humidity.png">
-                    <div>
-                        <p class="humidity">50%</p>
-                        <p>Humidity</p>
-                    </div>
-                </div>
-                <div class="col">
-                    <img src="images/wind.png">
-                    <div>
-                        <p class="wind">15 km/h</p>
-                        <p>Wind Speed</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Atmos home"><span class="brand-mark" aria-hidden="true">◉</span> atmos<span class="brand-dot">.</span></a>
+    <div class="top-actions">
+      <button id="locate" aria-label="Use my location" class="button subtle" type="button"><span aria-hidden="true">◎</span> <span class="desktop-label">My location</span></button>
+      <div class="unit-switch" aria-label="Temperature units"><button id="celsius" type="button" aria-pressed="true">°C</button><button id="fahrenheit" type="button" aria-pressed="false">°F</button></div>
+      <button id="theme" class="button icon-button" type="button" aria-label="Switch to light theme">☼</button>
     </div>
-    <script>
-
-        const apiKey = "9f2dc6112464b054cb83d6a3341eae7c";
-        const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
-
-        const searchBox = document.querySelector(".search input");
-        const searchBtn = document.querySelector(".search button");
-        const weatherIcon = document.querySelector(".weather-icon");
-
-        async function checkWeather(city) {
-            const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
-
-            if (response.status == 404) {
-                document.querySelector(".error").style.display = "block";
-                document.querySelector(".weather").style.display = "none";
-            } else {
-                var data = await response.json();
-
-
-                document.querySelector(".city").innerHTML = data.name;
-                document.querySelector(".temp").innerHTML = Math.round(data.main.temp) + "°C";
-                document.querySelector(".humidity").innerHTML = data.main.humidity + "%";
-                document.querySelector(".wind").innerHTML = data.wind.speed + " km/h";
-
-                if (data.weather[0].main == "Clouds") {
-                    weatherIcon.src = "images/clouds.png";
-                }
-                else if (data.weather[0].main == "Clear") {
-                    weatherIcon.src = "images/clear.png";
-                }
-                else if (data.weather[0].main == "Rain") {
-                    weatherIcon.src = "images/rain.png";
-                }
-                else if (data.weather[0].main == "Drizzle") {
-                    weatherIcon.src = "images/drizzle.png";
-                }
-                else if (data.weather[0].main == "Mist") {
-                    weatherIcon.src = "images/mist.png";
-                }
-
-                document.querySelector(".weather").style.display = "block";
-                document.querySelector(".error").style.display = "none";
-            }
-        }
-
-        searchBtn.addEventListener("click", () => {
-            checkWeather(searchBox.value);
-        });
-        checkWeather();
-    </script>
-
-
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <form id="search-form" role="search" class="search">
+        <label class="sr-only" for="city-search">Search for a city</label>
+        <span aria-hidden="true" class="search-icon">⌕</span>
+        <input id="city-search" type="search" autocomplete="off" placeholder="Search city" aria-controls="results" aria-expanded="false">
+        <button class="search-submit" type="submit" aria-label="Search">↵</button>
+        <div id="results" class="results" hidden></div>
+      </form>
+      <p id="search-status" class="search-status" role="status"></p>
+      <section class="saved-section">
+        <div class="section-top"><h2>Saved places</h2><button id="save-place" class="button tiny" type="button" disabled aria-label="Save current location">＋</button></div>
+        <div id="saved" class="saved-list"></div>
+      </section>
+      <section class="recent-section">
+        <div class="section-top"><h2>Recent searches</h2><button id="clear-recent" class="text-button" type="button">Clear</button></div>
+        <div id="recent" class="recent-list"></div>
+      </section>
+      <div class="sidebar-footer"><span class="connection-dot"></span><span id="connection">Checking connection</span><small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></div>
+    </aside>
+    <main id="main">
+      <div class="page-heading">
+        <div><p class="eyebrow" id="local-time">Weather overview</p><h1 id="place-name">Kolkata</h1><p id="place-detail" class="muted">West Bengal, India</p></div>
+        <button id="refresh" class="button subtle" type="button"><span aria-hidden="true">↻</span> Refresh</button>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite">Loading weather…</div>
+      <div id="dashboard" hidden>
+        <div class="primary-grid">
+          <section class="hero panel" id="hero" data-sky="clear">
+            <div class="hero-top"><div><p class="hero-label">Current conditions</p><p id="condition" class="condition">—</p></div><span id="weather-icon" class="hero-icon" aria-hidden="true">☀️</span></div>
+            <div class="hero-temp" id="temperature">—</div>
+            <p id="feels-like" class="hero-sub">—</p>
+            <div class="hero-bottom"><span id="range">—</span><span id="precipitation-now">—</span></div>
+          </section>
+          <section class="panel hourly-panel">
+            <div class="section-top"><div><h2>Hourly forecast</h2><p class="muted small">Next 24 hours</p></div><div class="unit-switch chart-switch"><button id="chart-temp" type="button" aria-pressed="true">Temp</button><button id="chart-rain" type="button" aria-pressed="false">Rain</button></div></div>
+            <div id="chart" class="chart" role="img" aria-label="Hourly forecast chart"></div>
+            <div id="hourly" class="hourly-strip"></div>
+          </section>
+        </div>
+        <div id="weather-notice" class="weather-notice" hidden></div>
+        <div class="lower-grid">
+          <section class="panel weekly-panel"><div class="section-top"><div><h2>7-day forecast</h2><p class="muted small">Daily outlook</p></div></div><div id="weekly" class="weekly"></div></section>
+          <section class="highlights"><div class="section-top"><h2>Today's highlights</h2></div><div id="metrics" class="metrics"></div></section>
+        </div>
+        <div class="bottom-grid">
+          <section class="panel air-panel"><div class="section-top"><div><h2>Air quality</h2><p class="muted small">US AQI · modeled estimate</p></div><span id="aq-label" class="pill">—</span></div><div class="aq-main"><strong id="aq-value">—</strong><span id="aq-text" class="muted">—</span></div><div class="aq-track"><span id="aq-marker"></span></div><div class="aq-scale"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300+</span></div><div id="pollutants" class="pollutants"></div><p class="muted small">Air quality data: CAMS via Open-Meteo.</p></section>
+          <section class="panel sun-panel"><div class="section-top"><div><h2>Sun & daylight</h2><p class="muted small">Local time</p></div></div><div class="sun-visual"><div class="sun-arc"></div><div id="sun-marker" class="sun-marker">☀</div><div class="horizon"></div></div><div class="sun-times"><div><span class="muted">Sunrise</span><strong id="sunrise">—</strong></div><div><span class="muted">Sunset</span><strong id="sunset">—</strong></div></div><p id="daylight" class="muted small">—</p><a id="weather-map" class="map-link" target="_blank" rel="noopener" href="https://www.windy.com/">Explore weather map <span>↗</span></a></section>
+        </div>
+        <footer class="main-footer"><span>Forecasts are modeled estimates, not official weather warnings.</span><span id="updated">—</span></footer>
+      </div>
+    </main>
+  </div>
 </body>
-
 </html>
